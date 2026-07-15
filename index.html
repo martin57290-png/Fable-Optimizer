@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fable Optimizer — Legal Prompt Optimizer for Claude Fable 5</title>
+<style>
+  :root {
+    --paper: #faf8f4;
+    --panel: #ffffff;
+    --ink: #1c1a17;
+    --ink-soft: #5a554d;
+    --line: #ddd7cc;
+    --accent: #6d1a24;        /* oxblood */
+    --accent-dark: #4f121a;
+    --accent-soft: #f3e6e2;
+    --mono-bg: #201d1a;
+    --mono-ink: #e8e2d6;
+    --ok: #1f6f43;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #17150f;
+      --panel: #201d18;
+      --ink: #ece7dc;
+      --ink-soft: #a89f90;
+      --line: #3a352c;
+      --accent: #c05561;
+      --accent-dark: #d97984;
+      --accent-soft: #33222a;
+      --mono-bg: #12100d;
+      --mono-ink: #ded8cb;
+      --ok: #5dbb8a;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 28px 32px 20px;
+    border-bottom: 2px solid var(--accent);
+  }
+  header h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  header h1 .accent { color: var(--accent); }
+  header p {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    max-width: 68ch;
+  }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding: 24px 32px 12px;
+    min-height: 0;
+  }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 380px;
+  }
+  .pane-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 12px;
+  }
+  .pane-head h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .pane-head .hint { color: var(--ink-soft); font-size: 0.8rem; }
+  textarea {
+    flex: 1;
+    width: 100%;
+    resize: vertical;
+    min-height: 320px;
+    padding: 16px;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .output-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 320px;
+    display: flex;
+  }
+  pre#output {
+    flex: 1;
+    width: 100%;
+    margin: 0;
+    padding: 16px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.83rem;
+    line-height: 1.55;
+    background: var(--mono-bg);
+    color: var(--mono-ink);
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  pre#output.empty {
+    color: var(--ink-soft);
+    background: var(--panel);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-style: italic;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  button {
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 10px 22px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  #optimizeBtn {
+    background: var(--accent);
+    color: #fff;
+  }
+  #optimizeBtn:hover { background: var(--accent-dark); }
+  #copyBtn {
+    background: transparent;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  #copyBtn:hover { background: var(--accent-soft); }
+  #copyBtn:disabled {
+    opacity: 0.4;
+    cursor: default;
+    background: transparent;
+  }
+  #copyBtn.copied { color: var(--ok); border-color: var(--ok); }
+  #clearBtn {
+    background: transparent;
+    color: var(--ink-soft);
+    border-color: var(--line);
+  }
+  #clearBtn:hover { border-color: var(--ink-soft); }
+  .kbd-hint { color: var(--ink-soft); font-size: 0.78rem; margin-left: auto; }
+  kbd {
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    background: var(--panel);
+  }
+  footer {
+    padding: 12px 32px 20px;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--line);
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fable <span class="accent">Optimizer</span></h1>
+  <p>Describe your legal task in plain English. It is rewritten into a fully structured prompt
+     for Claude Fable 5, built for conclusion-first advocacy writing. Everything runs locally in
+     this page; nothing you type is sent anywhere.</p>
+</header>
+
+<main>
+  <section class="pane">
+    <div class="pane-head">
+      <h2>Your task</h2>
+      <span class="hint">Paste facts, record excerpts, and instructions. More context produces a stronger prompt.</span>
+    </div>
+    <textarea id="input" spellcheck="true"
+      placeholder="Example: Draft the opposition to defendant's motion for summary judgment in the Harmon breach-of-contract case. Key facts: the delivery deadline was extended by the March 14 email from their VP of operations, and their own logs show..."></textarea>
+    <div class="controls">
+      <button id="optimizeBtn" type="button">Optimize&nbsp;&rarr;</button>
+      <button id="clearBtn" type="button">Clear</button>
+      <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to optimize</span>
+    </div>
+  </section>
+
+  <section class="pane">
+    <div class="pane-head">
+      <h2>Optimized prompt for Fable 5</h2>
+      <span class="hint" id="outMeta"></span>
+    </div>
+    <div class="output-wrap">
+      <pre id="output" class="empty">The structured prompt will appear here.</pre>
+    </div>
+    <div class="controls">
+      <button id="copyBtn" type="button" disabled>Copy prompt</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Prompt structure follows Anthropic's &ldquo;Prompting Claude Fable 5&rdquo; guidance: state the reason behind the
+  request, act when ready, stay inside scope, ground every claim in the record, and lead with the outcome.
+  Review all output before filing; you remain responsible for every citation and representation.
+</footer>
+
+<script>
+/* OPTIMIZER-CORE-START (pure functions, no DOM) */
+
+var MATTER_PROFILES = [
+  { re: /motion\s+to\s+dismiss|12\(b\)\(6\)|demurrer/i,                          artifact: "a motion to dismiss",         kind: "court" },
+  { re: /summary\s+judgment|\bmsj\b/i,                                           artifact: "a summary judgment filing",   kind: "court" },
+  { re: /motion\s+in\s+limine/i,                                                 artifact: "a motion in limine",          kind: "court" },
+  { re: /motion\s+to\s+compel/i,                                                 artifact: "a motion to compel",          kind: "court" },
+  { re: /\bopposition\b|oppose\b|response\s+in\s+opposition/i,                   artifact: "an opposition brief",         kind: "court" },
+  { re: /reply\s+(brief|in\s+support)/i,                                         artifact: "a reply brief",               kind: "court" },
+  { re: /appellate\s+brief|\bappeal\b|opening\s+brief|respondent'?s\s+brief/i,   artifact: "an appellate brief",          kind: "court" },
+  { re: /demand\s+letter|cease\s+and\s+desist/i,                                 artifact: "a demand letter",             kind: "counsel" },
+  { re: /meet\s+and\s+confer/i,                                                  artifact: "a meet-and-confer letter",    kind: "counsel" },
+  { re: /\bcomplaint\b/i,                                                        artifact: "a complaint",                 kind: "court" },
+  { re: /\bcounterclaim\b|answer\s+to\s+the\s+complaint|\banswer\b/i,            artifact: "a responsive pleading",       kind: "court" },
+  { re: /interrogator|requests?\s+for\s+(production|admission)|deposition|\bdiscovery\b/i,
+                                                                                 artifact: "discovery work product",      kind: "counsel" },
+  { re: /\bsettlement\b|mediation\s+(brief|statement)/i,                         artifact: "a settlement communication",  kind: "counsel" },
+  { re: /\bdeclaration\b|\baffidavit\b/i,                                        artifact: "a declaration",               kind: "court" },
+  { re: /\bcontract\b|\bagreement\b|\bclause\b|indemnif|\bnda\b|term\s+sheet/i,  artifact: "transactional language",      kind: "deal" },
+  { re: /\bbrief\b/i,                                                            artifact: "a brief",                     kind: "court" },
+  { re: /\bmotion\b/i,                                                           artifact: "a motion",                    kind: "court" },
+  { re: /\bmemo(randum)?\b|\banaly[sz]e\b|\bassess\b|\bevaluate\b|\bresearch\b/i,artifact: "an internal analysis",        kind: "internal" },
+  { re: /\bletter\b|\bemail\b/i,                                                 artifact: "a letter",                    kind: "counsel" }
+];
+
+function detectMatter(text) {
+  for (var i = 0; i < MATTER_PROFILES.length; i++) {
+    if (MATTER_PROFILES[i].re.test(text)) return MATTER_PROFILES[i];
+  }
+  return { artifact: "written legal work product", kind: "generic" };
+}
+
+function buildContextFrame(matter) {
+  var openings = {
+    court:    "I am a senior attorney preparing " + matter.artifact + " for the court. " +
+              "The court will decide this on the strength of the written work, and I need a document built to win, not to summarize.",
+    counsel:  "I am a senior attorney preparing " + matter.artifact + " directed at opposing counsel. " +
+              "It needs to make clear that my client's position prevails if this goes further, while staying professional throughout.",
+    internal: "I am a senior attorney preparing " + matter.artifact + " for my own case strategy. " +
+              "I need candid, conclusion-first analysis I can act on, including where my position is weak.",
+    deal:     "I am a senior attorney preparing " + matter.artifact + " for a transaction. " +
+              "It needs to protect my client's interests in clear, enforceable language.",
+    generic:  "I am a senior attorney and I need written legal work product that advances my client's position."
+  };
+  return (openings[matter.kind] || openings.generic) +
+    " With that in mind: complete the assignment below end to end.";
+}
+
+function buildOptimizedPrompt(raw) {
+  var text = String(raw || "").trim();
+  if (!text) return "";
+  var matter = detectMatter(text);
+
+  var lines = [];
+
+  // 1. Give the reason, not only the request.
+  lines.push(buildContextFrame(matter));
+  lines.push("");
+
+  // 2. The assignment, verbatim.
+  lines.push("<assignment>");
+  lines.push(text);
+  lines.push("</assignment>");
+  lines.push("");
+
+  // 3. Voice and style.
+  lines.push("# Voice and style");
+  lines.push("");
+  lines.push("1. Write like a senior attorney advocating to win, not a neutral summarizer. Every section should push the reader toward ruling for my position.");
+  lines.push("2. Lead with conclusions. State the winning point first, then support it. No throat-clearing and no \"It is respectfully submitted that.\"");
+  lines.push("3. Kill AI and junior-associate tells: no \"moreover / furthermore / additionally\" chains, no \"it is important to note,\" no passive voice where active is stronger, no redundant signposting, no formulaic parallel sentence openers.");
+  lines.push("4. Vary sentence length deliberately. Use short declarative sentences to land key points. Use longer sentences to build reasoning, never to pad.");
+  lines.push("5. Characterize the opposing position firmly but professionally. Confident, never shrill. Contempt for the argument, courtesy toward counsel and the court.");
+  lines.push("6. Frame facts persuasively within the record. Word choice should advocate; facts must remain verbatim accurate.");
+  lines.push("7. Use plain, forceful English. No legalese where a direct word works. No em dashes anywhere in the document.");
+  lines.push("");
+
+  // 4. How to work: act when ready, stay in scope, checkpoint discipline, boundaries.
+  lines.push("# How to work");
+  lines.push("");
+  lines.push("When you have enough information to act, act. Do not re-derive facts already established in the assignment, re-litigate a decision I have already made, or narrate options you will not pursue. If you are weighing a choice, give a recommendation, not an exhaustive survey.");
+  lines.push("");
+  lines.push("Do only what the assignment requires. Do not add sections, arguments, or defensive boilerplate beyond what the task needs, and do not draft for hypothetical issues nobody has raised. The simplest structure that wins is the right one.");
+  lines.push("");
+  lines.push("Pause and ask me only when the work genuinely requires it: a fact or document only I can supply, a real change in scope, or a strategic fork only I can decide. Otherwise carry the assignment through end to end rather than stopping to ask.");
+  lines.push("");
+  lines.push("If I am describing a problem or thinking out loud rather than asking for a document, the deliverable is your assessment. Give me your analysis and stop; do not draft the filing until I ask for it.");
+  lines.push("");
+
+  // 5. Grounding and self-verification.
+  lines.push("# Ground every claim");
+  lines.push("");
+  lines.push("Before you state any fact, audit it against the record and materials I have provided. Only assert what you can point to in those materials, quote them verbatim, and keep every quotation exact. If a fact, citation, or authority is not in what I gave you, say so explicitly and mark it [NEEDS SUPPORT] rather than filling the gap. Never invent case names, holdings, quotations, or record facts.");
+  lines.push("");
+  lines.push("Before you finish, check your own work against the assignment and the voice rules above: verify every citation, every quotation, and every characterization of the record, and state plainly anything you could not verify.");
+  lines.push("");
+
+  // 6. Output shape: lead with the outcome, readable over merely short.
+  lines.push("# Output");
+  lines.push("");
+  lines.push("Lead with the outcome. The first sentence of the deliverable should be the winning point, the thing I would ask for if I said \"just give me the TLDR.\" Supporting reasoning comes after.");
+  lines.push("");
+  lines.push("Being readable and being concise are different things, and readability matters more. Keep it short by cutting what does not move the reader, not by compressing the writing into fragments, abbreviations, or jargon. Write complete sentences.");
+
+  return lines.join("\n");
+}
+
+/* OPTIMIZER-CORE-END */
+
+(function () {
+  var input = document.getElementById("input");
+  var output = document.getElementById("output");
+  var outMeta = document.getElementById("outMeta");
+  var optimizeBtn = document.getElementById("optimizeBtn");
+  var copyBtn = document.getElementById("copyBtn");
+  var clearBtn = document.getElementById("clearBtn");
+  var copyTimer = null;
+
+  function optimize() {
+    var prompt = buildOptimizedPrompt(input.value);
+    if (!prompt) {
+      output.textContent = "Enter your task on the left, then press Optimize.";
+      output.classList.add("empty");
+      outMeta.textContent = "";
+      copyBtn.disabled = true;
+      return;
+    }
+    output.textContent = prompt;
+    output.classList.remove("empty");
+    var matter = detectMatter(input.value);
+    outMeta.textContent = "Detected: " + matter.artifact + " · " + prompt.length.toLocaleString() + " chars";
+    copyBtn.disabled = false;
+    resetCopyLabel();
+  }
+
+  function resetCopyLabel() {
+    if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+    copyBtn.textContent = "Copy prompt";
+    copyBtn.classList.remove("copied");
+  }
+
+  function markCopied() {
+    copyBtn.textContent = "Copied ✓";
+    copyBtn.classList.add("copied");
+    copyTimer = setTimeout(resetCopyLabel, 2000);
+  }
+
+  function copyOutput() {
+    var text = output.textContent;
+    if (!text || copyBtn.disabled) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markCopied, function () { legacyCopy(text); });
+    } else {
+      legacyCopy(text);
+    }
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); markCopied(); } catch (e) { /* clipboard unavailable */ }
+    document.body.removeChild(ta);
+  }
+
+  optimizeBtn.addEventListener("click", optimize);
+  copyBtn.addEventListener("click", copyOutput);
+  clearBtn.addEventListener("click", function () {
+    input.value = "";
+    output.textContent = "The structured prompt will appear here.";
+    output.classList.add("empty");
+    outMeta.textContent = "";
+    copyBtn.disabled = true;
+    resetCopyLabel();
+    input.focus();
+  });
+  input.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      optimize();
+    }
+  });
+})();
+</script>
+</body>
+</html>
