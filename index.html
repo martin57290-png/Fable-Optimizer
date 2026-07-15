@@ -34,8 +34,9 @@
     }
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
+  html { height: 100%; }
   body {
+    min-height: 100%;
     background: var(--paper);
     color: var(--ink);
     font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -67,9 +68,6 @@
     gap: 24px;
     padding: 24px 32px 12px;
     min-height: 0;
-  }
-  @media (max-width: 920px) {
-    main { grid-template-columns: 1fr; }
   }
   .pane {
     display: flex;
@@ -135,8 +133,9 @@
   }
   .controls {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
-    margin-top: 12px;
+    margin-top: 14px;
     align-items: center;
   }
   button {
@@ -188,6 +187,29 @@
     font-size: 0.78rem;
     border-top: 1px solid var(--line);
     margin-top: 12px;
+  }
+  @media (max-width: 920px) {
+    header { padding: 22px 20px 16px; }
+    main {
+      grid-template-columns: 1fr;
+      gap: 44px;
+      padding: 22px 20px 12px;
+    }
+    .pane { min-height: 0; }
+    .pane + .pane {
+      border-top: 1px solid var(--line);
+      padding-top: 30px;
+    }
+    .pane-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 220px; }
+    .output-wrap, pre#output { min-height: 240px; }
+    .kbd-hint { display: none; }
+    footer { padding: 12px 20px 20px; }
   }
 </style>
 </head>
